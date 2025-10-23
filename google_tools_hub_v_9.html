@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Google Tools Hub — V9.9</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{ --bg:#0b0f14; --card:#111822; --text:#e8eefb; --ring:#1f87ff55; --btn:#1a2331; --btnBorder:#2a3550; --accent:#1f87ff }
+    @media (prefers-color-scheme: light){ :root{ --bg:#f6f8fb; --card:#fff; --text:#0b1220; --ring:#2b76ff33; --btn:#f2f5fb; --btnBorder:#dbe3f5; --accent:#2b76ff } }
+    body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+
+    /* FABs */
+    .fab-container{position:fixed;bottom:20px;right:20px;display:flex;flex-direction:column;gap:10px;z-index:1000}
+    .btn{appearance:none;border:1px solid var(--btnBorder);background:var(--btn);color:var(--text);padding:10px;border-radius:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-width:44px;box-shadow:0 1px 0 #00000020,0 10px 30px #00000014}
+    .btn:hover{outline:2px solid var(--ring)}
+    .btn-icon{width:48px;height:48px;font-size:18px;line-height:1}
+    /* Reset/Export/Import visibles seulement en mode édition */
+    #resetAll,#exportJson,#importJson{display:none}
+    body.editing #resetAll,body.editing #exportJson,body.editing #importJson{display:inline-flex}
+
+    /* Categories */
+    .category{max-width:1200px;margin:26px auto;padding:0 20px}
+    .cat-header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+    .cat-title{font-weight:700;font-size:18px;color:var(--accent)}
+    .cat-actions{margin-left:auto;display:none;gap:6px}
+    body.editing .cat-actions{display:flex}
+
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;min-height:60px}
+
+    /* Tiles */
+    .tile{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:18px;background:var(--card);text-decoration:none;color:var(--text);border:1px solid #00000022;position:relative;align-items:center;transition:transform .15s ease,box-shadow .15s ease}
+    .tile:hover{outline:2px solid var(--ring);transform:translateY(-2px)}
+
+    .icon{width:100%;max-width:140px;height:56px;display:flex;align-items:center;justify-content:center;position:relative}
+    .icon img{max-width:100%;max-height:100%;object-fit:contain}
+    .name{font-weight:600;text-align:center}
+
+    /* Boutons de tuile (édit/suppr) visibles seulement en mode édition */
+    .actions{position:absolute;top:6px;left:6px;display:none;gap:6px;pointer-events:none}
+    body.editing .actions{display:flex}
+    .actions button{border:1px solid var(--btnBorder);background:var(--btn);color:var(--text);padding:6px 8px;border-radius:10px;cursor:pointer;font-size:12px;pointer-events:auto}
+
+    .drag{position:absolute;bottom:6px;right:6px;opacity:.35;display:none}
+    body.editing .drag{display:block}
+
+    input[type="file"]{display:none}
+  </style>
+</head>
+<body>
+  <!-- Floating actions -->
+  <div class="fab-container">
+    <button class="btn btn-icon" id="toggleEdit" title="Éditer">✏️</button>
+    <button class="btn btn-icon" id="addShortcut" title="Ajouter">➕</button>
+    <button class="btn btn-icon" id="addCategory" title="Nouvelle catégorie">📂</button>
+    <button class="btn btn-icon" id="exportJson" title="Exporter en JSON">📤</button>
+    <button class="btn btn-icon" id="importJson" title="Importer un JSON">📥</button>
+    <button class="btn btn-icon" id="resetAll" title="Réinitialiser (raccourcis par défaut)">♻️</button>
+    <input type="file" id="importFile" accept="application/json,.json" />
+  </div>
+
+  <div id="categories"></div>
+
+  <template id="tileTmpl">
+    <a class="tile" target="_blank" rel="noopener noreferrer">
+      <div class="icon">
+        <img loading="lazy">
+        <div class="actions">
+          <button class="edit" title="Modifier">✏️</button>
+          <button class="delete" title="Supprimer">🗑️</button>
+        </div>
+      </div>
+      <div class="name"></div>
+      <div class="drag">☰</div>
+    </a>
+  </template>
+
+  <script>
+    // ===== Constants & helpers
+    const LS_KEY='google-tools-hub-cats-v6';
+    function fallbackFavicon(url){ try{return 'https://www.google.com/s2/favicons?sz=128&domain='+new URL(url).hostname} catch{return 'https://www.google.com/s2/favicons?sz=128&domain=google.com'} }
+
+    const DEFAULT_CATEGORIES={
+      "Productivité":[
+        {name:'Gmail',url:'https://mail.google.com/',icon:'https://www.gstatic.com/images/branding/product/2x/gmail_2020q4_48dp.png'},
+        {name:'Calendar',url:'https://calendar.google.com/',icon:'https://www.gstatic.com/images/branding/product/2x/calendar_2020q4_48dp.png'},
+        {name:'Drive',url:'https://drive.google.com/',icon:'https://www.gstatic.com/images/branding/product/2x/drive_2020q4_48dp.png'},
+        {name:'Docs',url:'https://docs.google.com/document/',icon:'https://www.gstatic.com/images/branding/product/2x/docs_2020q4_48dp.png'},
+        {name:'Sheets',url:'https://docs.google.com/spreadsheets/',icon:'https://www.gstatic.com/images/branding/product/2x/sheets_2020q4_48dp.png'},
+        {name:'Slides',url:'https://docs.google.com/presentation/',icon:'https://www.gstatic.com/images/branding/product/2x/slides_2020q4_48dp.png'},
+        {name:'Forms',url:'https://docs.google.com/forms/',icon:'https://www.gstatic.com/images/branding/product/2x/forms_2020q4_48dp.png'}
+      ],
+      "Communication":[
+        {name:'Meet',url:'https://meet.google.com/',icon:'https://www.gstatic.com/images/branding/product/2x/meet_2020q4_48dp.png'},
+        {name:'Chat',url:'https://chat.google.com/',icon:'https://www.gstatic.com/images/branding/product/2x/chat_2020q4_48dp.png'},
+        {name:'Contacts',url:'https://contacts.google.com/',icon:'https://www.gstatic.com/images/branding/product/2x/contacts_2022_48dp.png'},
+        {name:'Tasks',url:'https://tasks.google.com/',icon:'https://www.gstatic.com/images/branding/product/2x/tasks_2021_48dp.png'},
+        {name:'Keep',url:'https://keep.google.com/',icon:'https://www.gstatic.com/images/branding/product/2x/keep_2020q4_48dp.png'}
+      ],
+      "Multimédia":[
+        {name:'Photos',url:'https://photos.google.com/',icon:'https://www.gstatic.com/images/branding/product/2x/photos_2022_48dp.png'},
+        {name:'YouTube',url:'https://www.youtube.com/',icon:'https://www.google.com/s2/favicons?sz=128&domain=www.youtube.com'},
+        {name:'Livres',url:'https://books.google.com/',icon:'https://www.gstatic.com/images/branding/product/2x/play_books_2020q4_48dp.png'}
+      ],
+      "Outils":[
+        {name:'Maps',url:'https://maps.google.com/',icon:'https://www.gstatic.com/images/branding/product/2x/maps_2020q4_48dp.png'},
+        {name:'Traduction',url:'https://translate.google.com/',icon:'https://www.gstatic.com/images/branding/product/2x/translate_2021_48dp.png'},
+        {name:'Actualités',url:'https://news.google.com/',icon:'https://www.gstatic.com/images/branding/product/2x/news_2020q4_48dp.png'},
+        {name:'Finance',url:'https://www.google.com/finance',icon:'https://www.gstatic.com/images/branding/product/2x/finance_2020q4_48dp.png'},
+        {name:'Vols',url:'https://www.google.com/travel/flights',icon:'https://www.gstatic.com/images/branding/product/2x/travel_2020q4_48dp.png'}
+      ]
+    };
+
+    // ===== State & DOM refs
+    let editMode=false;
+    const categoriesDiv=document.getElementById('categories');
+    const tmpl=document.getElementById('tileTmpl');
+    const toggleBtn=document.getElementById('toggleEdit');
+    const addBtn=document.getElementById('addShortcut');
+    const addCatBtn=document.getElementById('addCategory');
+    const resetBtn=document.getElementById('resetAll');
+    const exportBtn=document.getElementById('exportJson');
+    const importBtn=document.getElementById('importJson');
+    const importFile=document.getElementById('importFile');
+
+    // ===== Storage helpers
+    function isValidConfig(obj){ try{ if(!obj||typeof obj!=='object')return false; const cats=Object.values(obj); if(!cats.length) return false; const total=cats.reduce((n,a)=>n+(Array.isArray(a)?a.length:0),0); return total>=1; }catch{return false} }
+    function load(){ try{ const raw=localStorage.getItem(LS_KEY); if(raw){ const p=JSON.parse(raw); if(isValidConfig(p)) return p; } localStorage.setItem(LS_KEY,JSON.stringify(DEFAULT_CATEGORIES)); return JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)); }catch(e){ localStorage.setItem(LS_KEY,JSON.stringify(DEFAULT_CATEGORIES)); return JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)); } }
+    function save(obj){ localStorage.setItem(LS_KEY, JSON.stringify(obj)); }
+
+    let categories=load();
+
+    // ===== Render categories & tiles
+    function render(){
+      categoriesDiv.innerHTML='';
+      for(const cat of Object.keys(categories)){
+        const apps=categories[cat];
+        const wrapper=document.createElement('div');wrapper.className='category';
+        const header=document.createElement('div');header.className='cat-header';
+        const title=document.createElement('div');title.className='cat-title';title.textContent=cat;header.appendChild(title);
+        if(editMode){
+          const actions=document.createElement('div');actions.className='cat-actions';
+          const editC=document.createElement('button');editC.textContent='✏️';editC.title='Renommer catégorie';editC.onclick=()=>{
+            const newName=prompt('Renommer catégorie',cat);
+            if(newName&&newName!==cat){
+              const ordered=Object.keys(categories); const next={};
+              for(const k of ordered){ next[k===cat?newName:k]=categories[k]; }
+              categories=next; save(categories); render();
+            }
+          };
+          const delC=document.createElement('button');delC.textContent='🗑️';delC.title='Supprimer catégorie';delC.onclick=()=>{ if(confirm('Supprimer catégorie ?')){ delete categories[cat]; save(categories); render(); } };
+          actions.appendChild(editC);actions.appendChild(delC);header.appendChild(actions);
+        }
+        wrapper.appendChild(header);
+
+        const grid=document.createElement('div');grid.className='grid';grid.dataset.category=cat;
+        apps.forEach((item,idx)=>{
+          const node=tmpl.content.firstElementChild.cloneNode(true);
+          node.href=item.url;
+          const img=node.querySelector('img'); img.src=item.icon||fallbackFavicon(item.url);
+          img.onerror=()=>{ if(!img.dataset.fbk){ img.dataset.fbk=1; img.src=fallbackFavicon(item.url);} };
+          node.querySelector('.name').textContent=item.name;
+
+          if(editMode){
+            node.draggable=true;
+            node.addEventListener('dragstart',e=>{ e.dataTransfer.setData('text/plain', JSON.stringify({cat,idx})); });
+            node.addEventListener('click',e=>e.preventDefault());
+            node.querySelector('.edit').addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation();
+              const name=prompt('Nom',item.name); if(name===null) return;
+              const url=prompt('URL',item.url); if(url===null) return;
+              const icon=prompt('Logo (PNG/SVG). Vide = favicon', item.icon||'')||'';
+              categories[cat][idx]={name,url,icon}; save(categories); render();
+            });
+            node.querySelector('.delete').addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation(); if(confirm('Supprimer ?')){ categories[cat].splice(idx,1); save(categories); render(); }});
+          }
+
+          grid.appendChild(node);
+        });
+
+        if(editMode){
+          grid.addEventListener('dragover',e=>e.preventDefault());
+          grid.addEventListener('drop',e=>{ e.preventDefault(); const data=JSON.parse(e.dataTransfer.getData('text/plain'));
+            const moved=categories[data.cat].splice(data.idx,1)[0]; categories[cat].push(moved); save(categories); render(); });
+        }
+
+        wrapper.appendChild(grid);
+        categoriesDiv.appendChild(wrapper);
+      }
+    }
+
+    function setEditMode(on){ editMode=!!on; document.body.classList.toggle('editing', editMode); render(); }
+
+    // ===== Wire FABs
+    toggleBtn.onclick=()=> setEditMode(!editMode);
+    addBtn.onclick=()=>{
+      const cat=prompt('Catégorie ?'); if(!cat) return;
+      const name=prompt('Nom ?'); if(!name) return;
+      const url=prompt('URL ?'); if(!url) return;
+      const icon=prompt('Logo ? (PNG/SVG) — vide = favicon')||'';
+      if(!categories[cat]) categories[cat]=[];
+      categories[cat].push({name,url,icon}); save(categories); render();
+    };
+    addCatBtn.onclick=()=>{ const cat=prompt('Nom nouvelle catégorie'); if(cat){ if(!categories[cat]) categories[cat]=[]; save(categories); render(); } };
+    resetBtn.onclick=()=>{ if(confirm('Réinitialiser et restaurer les raccourcis par défaut ?')){ localStorage.removeItem(LS_KEY); location.reload(); } };
+
+    // Export / Import
+    exportBtn.onclick=()=>{ try{ const data=JSON.stringify(categories,null,2); const blob=new Blob([data],{type:'application/json'}); const a=document.createElement('a'); const now=new Date(); const ts=now.getFullYear()+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0')+'-'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0'); a.href=URL.createObjectURL(blob); a.download='google-tools-hub-'+ts+'.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);}catch(e){ alert('Échec de l\'export : '+e.message); } };
+    importBtn.onclick=()=> importFile.click();
+    importFile.addEventListener('change',()=>{ const file=importFile.files && importFile.files[0]; if(!file) return; const reader=new FileReader(); reader.onload=()=>{ try{ const obj=JSON.parse(String(reader.result||'{}')); if(!isValidConfig(obj)){ alert('Fichier invalide : structure non reconnue.'); return; } if(!confirm('Remplacer vos raccourcis actuels par ceux du fichier ?')) return; categories=obj; save(categories); render(); alert('Import terminé ✅'); }catch(e){ alert('Impossible de lire ce JSON : '+e.message);} importFile.value=''; }; reader.onerror=()=>{ alert('Lecture du fichier impossible.'); importFile.value=''; }; reader.readAsText(file); });
+
+    // ===== First paint
+    render();
+
+    // ===== Console sanity
+    console.log('[V9.9] Loaded. Buttons wired:', {toggleBtn:!!toggleBtn, addBtn:!!addBtn, addCatBtn:!!addCatBtn, resetBtn:!!resetBtn, exportBtn:!!exportBtn, importBtn:!!importBtn});
+  </script>
+</body>
+</html>
