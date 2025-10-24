@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Google Tools Hub — V9.10</title>
+  <title>Google Tools Hub — V9.11</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
@@ -17,7 +17,6 @@
     .btn{appearance:none;border:1px solid var(--btnBorder);background:var(--btn);color:var(--text);padding:10px;border-radius:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-width:44px;box-shadow:0 1px 0 #00000020,0 10px 30px #00000014}
     .btn:hover{outline:2px solid var(--ring)}
     .btn-icon{width:48px;height:48px;font-size:18px;line-height:1}
-    /* Reset/Export/Import visibles seulement en mode édition */
     #resetAll,#exportJson,#importJson,#importUrl{display:none}
     body.editing #resetAll,body.editing #exportJson,body.editing #importJson,body.editing #importUrl{display:inline-flex}
 
@@ -82,8 +81,6 @@
     // ===== Constants & helpers
     const LS_KEY='google-tools-hub-cats-v6';
     function fallbackFavicon(url){ try{return 'https://www.google.com/s2/favicons?sz=128&domain='+new URL(url).hostname} catch{return 'https://www.google.com/s2/favicons?sz=128&domain=google.com'} }
-
-    // Helpers pour import URL
     function toRawGithub(url){
       try{
         const m=url.match(/^https?:\/\/github\.com\/([^\/]+)\/([^\/]+)\/blob\/([^\/]+)\/(.+)$/);
@@ -138,11 +135,28 @@
     const importFile=document.getElementById('importFile');
 
     // ===== Storage helpers
-    function isValidConfig(obj){ try{ if(!obj||typeof obj!=='object')return false; const cats=Object.values(obj); if(!cats.length) return false; const total=cats.reduce((n,a)=>n+(Array.isArray(a)?a.length:0),0); return total>=1; }catch{return false} }
-    function load(){ try{ const raw=localStorage.getItem(LS_KEY); if(raw){ const p=JSON.parse(raw); if(isValidConfig(p)) return p; } localStorage.setItem(LS_KEY,JSON.stringify(DEFAULT_CATEGORIES)); return JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)); }catch(e){ localStorage.setItem(LS_KEY,JSON.stringify(DEFAULT_CATEGORIES)); return JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)); } }
+    function isValidConfig(obj){
+      try{
+        if(!obj || typeof obj !== 'object') return false;
+        const cats = Object.values(obj); if(!cats.length) return false;
+        const total = cats.reduce((n,a)=> n + (Array.isArray(a)?a.length:0), 0);
+        return total >= 1;
+      }catch{return false}
+    }
+    function load(){
+      try{
+        const raw = localStorage.getItem(LS_KEY);
+        if(raw){ const p = JSON.parse(raw); if(isValidConfig(p)) return p; }
+        localStorage.setItem(LS_KEY, JSON.stringify(DEFAULT_CATEGORIES));
+        return JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+      }catch(e){
+        localStorage.setItem(LS_KEY, JSON.stringify(DEFAULT_CATEGORIES));
+        return JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+      }
+    }
     function save(obj){ localStorage.setItem(LS_KEY, JSON.stringify(obj)); }
 
-    let categories=load();
+    let categories = load();
 
     // ===== Render categories & tiles
     function render(){
@@ -156,7 +170,7 @@
           const actions=document.createElement('div');actions.className='cat-actions';
           const editC=document.createElement('button');editC.textContent='✏️';editC.title='Renommer catégorie';editC.onclick=()=>{
             const newName=prompt('Renommer catégorie',cat);
-            if(newName&&newName!==cat){
+            if(newName && newName!==cat){
               const ordered=Object.keys(categories); const next={};
               for(const k of ordered){ next[k===cat?newName:k]=categories[k]; }
               categories=next; save(categories); render();
@@ -204,26 +218,53 @@
 
     function setEditMode(on){ editMode=!!on; document.body.classList.toggle('editing', editMode); render(); }
 
-    // ===== Wire FABs
-    toggleBtn.onclick=()=> setEditMode(!editMode);
-    addBtn.onclick=()=>{
+    // ===== Wire FABs (NO duplicate declarations)
+    toggleBtn.addEventListener('click', ()=> setEditMode(!editMode));
+    addBtn.addEventListener('click', ()=>{
       const cat=prompt('Catégorie ?'); if(!cat) return;
       const name=prompt('Nom ?'); if(!name) return;
       const url=prompt('URL ?'); if(!url) return;
       const icon=prompt('Logo ? (PNG/SVG) — vide = favicon')||'';
       if(!categories[cat]) categories[cat]=[];
       categories[cat].push({name,url,icon}); save(categories); render();
-    };
-    addCatBtn.onclick=()=>{ const cat=prompt('Nom nouvelle catégorie'); if(cat){ if(!categories[cat]) categories[cat]=[]; save(categories); render(); } };
-    resetBtn.onclick=()=>{ if(confirm('Réinitialiser et restaurer les raccourcis par défaut ?')){ localStorage.removeItem(LS_KEY); location.reload(); } };
+    });
+    addCatBtn.addEventListener('click', ()=>{ const cat=prompt('Nom nouvelle catégorie'); if(cat){ if(!categories[cat]) categories[cat]=[]; save(categories); render(); } });
+    resetBtn.addEventListener('click', ()=>{ if(confirm('Réinitialiser et restaurer les raccourcis par défaut ?')){ localStorage.removeItem(LS_KEY); location.reload(); } });
 
-    // Export / Import
-    exportBtn.onclick=()=>{ try{ const data=JSON.stringify(categories,null,2); const blob=new Blob([data],{type:'application/json'}); const a=document.createElement('a'); const now=new Date(); const ts=now.getFullYear()+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0')+'-'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0'); a.href=URL.createObjectURL(blob); a.download='google-tools-hub-'+ts+'.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);}catch(e){ alert('Échec de l\'export : '+e.message); } };
-    importBtn.onclick=()=> importFile.click();
-    importFile.addEventListener('change',()=>{ const file=importFile.files && importFile.files[0]; if(!file) return; const reader=new FileReader(); reader.onload=()=>{ try{ const obj=JSON.parse(String(reader.result||'{}')); if(!isValidConfig(obj)){ alert('Fichier invalide : structure non reconnue.'); return; } if(!confirm('Remplacer vos raccourcis actuels par ceux du fichier ?')) return; categories=obj; save(categories); render(); alert('Import terminé ✅'); }catch(e){ alert('Impossible de lire ce JSON : '+e.message);} importFile.value=''; }; reader.onerror=()=>{ alert('Lecture du fichier impossible.'); importFile.value=''; }; reader.readAsText(file); });
+    // Export / Import (file)
+    exportBtn.addEventListener('click', ()=>{
+      try{
+        const data=JSON.stringify(categories,null,2);
+        const blob=new Blob([data],{type:'application/json'});
+        const a=document.createElement('a');
+        const now=new Date();
+        const ts=now.getFullYear()+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0')+'-'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0');
+        a.href=URL.createObjectURL(blob);
+        a.download='google-tools-hub-'+ts+'.json';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+      }catch(e){ alert('Échec de l\'export : '+e.message); }
+    });
+
+    importBtn.addEventListener('click', ()=> importFile.click());
+    importFile.addEventListener('change', ()=>{
+      const file=importFile.files && importFile.files[0]; if(!file) return;
+      const reader=new FileReader();
+      reader.onload=()=>{
+        try{
+          const obj=JSON.parse(String(reader.result||'{}'));
+          if(!isValidConfig(obj)){ alert('Fichier invalide : structure non reconnue.'); return; }
+          if(!confirm('Remplacer vos raccourcis actuels par ceux du fichier ?')) return;
+          categories=obj; save(categories); render(); alert('Import terminé ✅');
+        }catch(e){ alert('Impossible de lire ce JSON : '+e.message); }
+        importFile.value='';
+      };
+      reader.onerror=()=>{ alert('Lecture du fichier impossible.'); importFile.value=''; };
+      reader.readAsText(file);
+    });
 
     // Import depuis URL
-    importUrlBtn.onclick = async ()=>{
+    importUrlBtn.addEventListener('click', async ()=>{
       try{
         let url = prompt('URL du JSON (GitHub raw ou autre)');
         if(!url) return;
@@ -237,13 +278,16 @@
         categories = obj; save(categories); render();
         alert('Import URL terminé ✅');
       }catch(e){ alert('Erreur import URL : '+(e&&e.message?e.message:e)); }
-    }; reader.onload=()=>{ try{ const obj=JSON.parse(String(reader.result||'{}')); if(!isValidConfig(obj)){ alert('Fichier invalide : structure non reconnue.'); return; } if(!confirm('Remplacer vos raccourcis actuels par ceux du fichier ?')) return; categories=obj; save(categories); render(); alert('Import terminé ✅'); }catch(e){ alert('Impossible de lire ce JSON : '+e.message);} importFile.value=''; }; reader.onerror=()=>{ alert('Lecture du fichier impossible.'); importFile.value=''; }; reader.readAsText(file); });
+    });
 
     // ===== First paint
     render();
 
-    // ===== Console sanity
-    console.log('[V9.9] Loaded. Buttons wired:', {toggleBtn:!!toggleBtn, addBtn:!!addBtn, addCatBtn:!!addCatBtn, resetBtn:!!resetBtn, exportBtn:!!exportBtn, importBtn:!!importBtn});
+    // ===== Basic error trap to help debug
+    window.addEventListener('error', (ev)=>{
+      console.error('Runtime error:', ev.message, ev.error);
+    });
+    console.log('[V9.11] Ready. Buttons wired:', {toggleBtn:!!toggleBtn, addBtn:!!addBtn, addCatBtn:!!addCatBtn, resetBtn:!!resetBtn, exportBtn:!!exportBtn, importBtn:!!importBtn, importUrlBtn:!!importUrlBtn});
   </script>
 </body>
 </html>
