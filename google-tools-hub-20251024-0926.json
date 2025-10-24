@@ -1,0 +1,110 @@
+{
+  "Bureautique": [
+    {
+      "name": "Drive",
+      "url": "https://drive.google.com/",
+      "icon": "https://www.gstatic.com/images/branding/product/2x/drive_2020q4_48dp.png"
+    },
+    {
+      "name": "Docs",
+      "url": "https://docs.google.com/document/",
+      "icon": "https://www.gstatic.com/images/branding/product/2x/docs_2020q4_48dp.png"
+    },
+    {
+      "name": "Sheets",
+      "url": "https://docs.google.com/spreadsheets/",
+      "icon": "https://www.gstatic.com/images/branding/product/2x/sheets_2020q4_48dp.png"
+    },
+    {
+      "name": "Slides",
+      "url": "https://docs.google.com/presentation/",
+      "icon": "https://www.gstatic.com/images/branding/product/2x/slides_2020q4_48dp.png"
+    },
+    {
+      "name": "Forms",
+      "url": "https://docs.google.com/forms/",
+      "icon": "https://www.gstatic.com/images/branding/product/2x/forms_2020q4_48dp.png"
+    },
+    {
+      "name": "Office 365",
+      "url": "https://m365.cloud.microsoft/",
+      "icon": ""
+    }
+  ],
+  "Messagerie": [
+    {
+      "name": "Contacts",
+      "url": "https://contacts.google.com/",
+      "icon": "https://www.gstatic.com/images/branding/product/2x/contacts_2022_48dp.png"
+    },
+    {
+      "name": "Gmail",
+      "url": "https://mail.google.com/",
+      "icon": "https://www.gstatic.com/images/branding/product/2x/gmail_2020q4_48dp.png"
+    },
+    {
+      "name": "Outlook",
+      "url": "https://outlook.live.com/mail/0/",
+      "icon": ""
+    },
+    {
+      "name": "Messenger",
+      "url": "https://www.messenger.com/",
+      "icon": ""
+    },
+    {
+      "name": "WhatsApp",
+      "url": "https://web.whatsapp.com/",
+      "icon": "https://upload.wikimedia.org/wikipedia/commons/1/19/WhatsApp_logo-color-vertical.svg"
+    }
+  ],
+  "Multimédia": [
+    {
+      "name": "Photos",
+      "url": "https://photos.google.com/",
+      "icon": "https://www.gstatic.com/images/branding/product/2x/photos_2022_48dp.png"
+    },
+    {
+      "name": "YouTube",
+      "url": "https://www.youtube.com/",
+      "icon": "https://www.google.com/s2/favicons?sz=128&domain=www.youtube.com"
+    },
+    {
+      "name": "Deezer",
+      "url": "https://www.deezer.com/fr/",
+      "icon": "https://upload.wikimedia.org/wikipedia/fr/c/ca/Logo_Deezer_2023.svg"
+    }
+  ],
+  "Outils": [
+    {
+      "name": "Maps",
+      "url": "https://maps.google.com/",
+      "icon": "https://www.gstatic.com/images/branding/product/2x/maps_2020q4_48dp.png"
+    },
+    {
+      "name": "Traduction",
+      "url": "https://translate.google.com/",
+      "icon": "https://www.gstatic.com/images/branding/product/2x/translate_2021_48dp.png"
+    },
+    {
+      "name": "Actualités",
+      "url": "https://news.google.com/",
+      "icon": "https://www.gstatic.com/images/branding/product/2x/news_2020q4_48dp.png"
+    },
+    {
+      "name": "Finance",
+      "url": "https://www.google.com/finance",
+      "icon": "https://www.gstatic.com/images/branding/product/2x/finance_2020q4_48dp.png"
+    },
+    {
+      "name": "Calendar",
+      "url": "https://calendar.google.com/",
+      "icon": "https://www.gstatic.com/images/branding/product/2x/calendar_2020q4_48dp.png"
+    },
+    {
+      "name": "ChatGPT",
+      "url": "https://chatgpt.com/",
+      "icon": ""
+    }
+  ]
+}
